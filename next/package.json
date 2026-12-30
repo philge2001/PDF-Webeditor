@@ -9,7 +9,7 @@
     "test": "node tests/e2e.mjs",
     "engine": "bash engine/build.sh",
     "budget": "node tests/budget.mjs",
-    "release": "npm run engine && npm run build && npm run budget",
+    "release": "bash release.sh",
     "loading": "node tests/loading.mjs",
     "check": "npm run release && node tests/check.mjs"
   },

@@ -1,0 +1,58 @@
+.pdf-search {
+  position: fixed;
+  z-index: 4;
+  right: 8px;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  align-items: center;
+  background: white;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 24px #172a5426;
+}
+.pdf-search input {
+  min-width: 0;
+  width: 185px;
+  padding: 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.pdf-search output {
+  white-space: nowrap;
+  margin-inline: 8px;
+  font-size: 12px;
+}
+.pdf-search button {
+  padding: 0;
+  font-size: 18px;
+}
+.pdf-text {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pdf-text span {
+  position: absolute;
+  transform-origin: 0 0;
+  white-space: pre;
+  font: 100px/1 sans-serif;
+  color: transparent;
+  cursor: text;
+  pointer-events: auto;
+  user-select: text;
+}
+.pdf-text mark {
+  color: transparent;
+  background: #ffd53080;
+}
+.pdf-text mark.active {
+  background: #ff9327aa;
+}
+.pdf-text ::selection {
+  background: #268aff66;
+}
+#editor:has(:is(#note, #pen, #highlight)[aria-pressed="true"]) .pdf-text span {
+  pointer-events: none;
+}

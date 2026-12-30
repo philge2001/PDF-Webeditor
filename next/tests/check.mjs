@@ -7,6 +7,14 @@ const server = await preview({
 try {
   for (const script of [
     "engine/engine.test.mjs",
+    "engine/pages.test.mjs",
+    "engine/export.test.mjs",
+    "tests/images.mjs",
+    "tests/forms.mjs",
+    "tests/export.mjs",
+    "tests/suite.mjs",
+    "tests/ocr.mjs",
+    "tests/search.mjs",
     "tests/e2e.mjs",
     "tests/loading.mjs",
   ]) {

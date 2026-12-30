@@ -1,0 +1,33 @@
+:is(#organize, #images-dialog) form {
+  display: grid;
+  gap: 16px;
+}
+:is(#organize, #images-dialog) label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 550;
+}
+:is(#organize, #images-dialog) :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  padding: 9px;
+  font: 400 15px system-ui;
+}
+:is(#organize, #images-dialog) small {
+  color: var(--muted);
+}
+:is(#organize, #images-dialog) [role="status"] {
+  font-size: 14px;
+  color: #b42318;
+}
+:is(#organize, #images-dialog) [role="status"]:empty {
+  display: none;
+}
+#organize:has(option[value="delete"]:checked) .primary {
+  background: #bc2424;
+}

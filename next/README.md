@@ -1,10 +1,27 @@
-# Webeditor mit zwei Web Workern
+# PDF Webeditor
 
-Der Prototyp öffnet PDFs lokal, zeigt die Seiten fortlaufend an und speichert Textnotizen als echte PDF-Annotationen. Das bestehende Projekt im Elternverzeichnis bleibt der vollständige Editor. Die Vercel-Konfiguration veröffentlicht weiterhin den bisherigen Build.
+Die Oberfläche in diesem Verzeichnis verarbeitet Dateien lokal. Sie lädt PDFium beim Öffnen, den Rust-Editor beim Bearbeiten und die Konvertierungsfunktionen beim Export. Ein separates Fenster bietet die übrigen Funktionen des klassischen Editors.
 
-## Lokal starten
+## Bedienung
 
-Unter Linux x86_64 mit Node.js 24, npm, rustup, einem C-Compiler und Python 3 im Stammverzeichnis beginnen. Die Datei rust-toolchain.toml wählt Rust und das WASM-Ziel aus. Der Build benötigt Zugriff auf das im Cargo-Manifest gepinnte GitHub-Repository PDF-Tool.
+| Werkzeug | Funktion |
+|---|---|
+| Suche | Strg+F, Enter und Umschalt+Enter. Text auf der Seite markieren und kopieren. Die Positionen basieren auf Wortgrenzen. |
+| Notiz, Stift und Markierung | Auf die Seite klicken bzw. ziehen. Strg+Z und Strg+Umschalt+Z ändern den Verlauf der neuen Anmerkungen. Strg+S startet den Download. |
+| Seiten | Drehen, verschieben, löschen, extrahieren und eine weitere PDF einfügen. Seitenbereiche wie 1–3, 5 sind möglich. |
+| Formular | Ausfüllbare Textfelder, Kontrollkästchen, Optionsfelder und einfache Auswahllisten über einen Dialog bearbeiten. |
+| OCR | Durchsuchbare Textebene auf der aktuellen gescannten Seite anlegen. Deutsch, Englisch oder beide Sprachen. |
+| Bilder & Druck | PNG und JPEG für ausgewählte Seiten oder Druckansicht der aktuellen PDF. Für mehrere Seiten ggf. mehrere Downloads im Browser erlauben. |
+| Export | Komprimierte PDF, PDF/A-2b oder Word-Kopie. PDF/A-Konformität vor Archivierung unabhängig prüfen. Konvertierung kann Signaturen ungültig machen. |
+| Alle Werkzeuge | Text- und Bildbearbeitung, Formularentwurf, Schwärzen, Bereinigung, Signaturen, Passwortschutz, Vergleich, Barrierefreiheit und weitere Funktionen des klassischen Editors. |
+
+„Alle Werkzeuge“ öffnet einen weiteren Tab und überträgt den aktuellen Stand als lokale Kopie namens Dokument.pdf. **Änderungen in diesem Tab separat speichern.** Der erste Tab übernimmt sie nicht automatisch. Bei passwortgeschützten Dateien den klassischen Editor bereits vor der Dateiauswahl öffnen. Pop-ups für die eigene Seite zulassen.
+
+Änderungen an der Seitenstruktur, das Übernehmen eines Formulars und die Texterkennung beginnen einen neuen Bearbeitungsverlauf. Beim Löschen können Inhalte in älteren Revisionen verbleiben. Zum Entfernen sensibler Informationen die Schwärzungsfunktion im klassischen Editor nutzen.
+
+## Bauen und bereitstellen
+
+Linux x86_64 mit Node.js 24, npm, rustup, einem C-Compiler und Zugriff auf den gepinnten Stand von PDF-Tool. Im Stammverzeichnis beginnen.
 
 ```sh
 bash scripts/install-build-tools.sh
@@ -14,30 +31,27 @@ npm run release
 npm run preview
 ```
 
-Der statische Build liegt in next/dist. Für UI-Änderungen genügt danach npm run dev. Nach Änderungen am Rust-Adapter npm run engine ausführen. Auf anderen Plattformen wasm-bindgen-cli 0.2.129 und optional wasm-opt separat installieren.
+Das gesamte Verzeichnis next/dist einschließlich classic/ unter einer eigenen URL mit abschließendem Schrägstrich bereitstellen. Indexdateien aktivieren, .wasm mit application/wasm ausliefern und nur die gehashten Dateien unter assets/ langfristig cachen. Das bestehende Vercel-Projekt verwendet weiter den klassischen Einstiegspunkt. Den Produktionsserver erst nach eigener Prüfung umstellen.
 
-## Ausprobieren
-
-1. PDF ins Fenster ziehen. Im Seitenfeld eine Nummer eingeben und mit Enter bestätigen.
-2. Zoomen, „Notiz“ wählen und auf die Seite klicken. Mit der Tastatur setzt ein zweites Enter die Notiz in die Seitenmitte.
-3. Text eingeben und hinzufügen. Die Markierung öffnet den Text. Strg+Z und Strg+Umschalt+Z ändern den Verlauf.
-4. Über „Herunterladen“ oder Strg+S speichern. Die heruntergeladene PDF öffnen und die Notiz kontrollieren. Auf macOS funktioniert auch die Befehlstaste.
-
-## Automatische Prüfung
-
-Im Verzeichnis next mit Chromium und Python in einer virtuellen Umgebung ausführen. Falls Chromium woanders installiert ist, CHROMIUM auf den Pfad zur ausführbaren Datei setzen. Port 4173 muss frei sein.
+Für den Build mit bereits erstelltem, vertrauenswürdigem klassischem Editor CLASSIC_DIST auf dessen entpacktes dist-Verzeichnis setzen. Beispiel für das CI-Artefakt desselben Repository-Stands:
 
 ```sh
-python3 -m pip install 'pypdf>=6,<7'
+CLASSIC_DIST=/pfad/zum/pdf-webeditor-dist npm run release
+```
+
+npm run build allein baut nur die Oberfläche mit vorhandenen WASM-Modulen. Für die vollständige Ausgabe anschließend node package-classic.mjs ausführen. Für lokale Änderungen an den Rust-Bindings npm run engine ausführen. Die optionale lopdf-Abhängigkeit normalisiert die Querverweistabelle vor dem Komprimieren.
+
+## Prüfen
+
+Chromium und eine Python-Umgebung mit pypdf und reportlab bereitstellen. CHROMIUM kann den Standardpfad /usr/bin/chromium überschreiben. Der Testserver belegt vorübergehend Port 4173.
+
+```sh
+python3 -m pip install 'pypdf>=6,<7' reportlab
 npm run check
 ```
 
-Der Test baut die Anwendung, prüft das Startbudget von 250 kB gzip und startet vorübergehend einen lokalen Server. Er erzeugt eine PDF mit 500 Seiten. pypdf prüft unabhängig vom Editor den Erhalt der bisherigen Bytes, die Seitengeometrie und die Position und den Inhalt der Notizen nach zwei Downloads. Der Test für das Laden misst lokal in frischen Chromium-Kontexten. Die Werte hängen von CPU und Netzwerk ab. RUNS steuert die Anzahl der Durchläufe.
+Nach einem vollständigen Build genügen npm run budget und node tests/check.mjs. Die Tests erzeugen lokale Prüfdokumente, verifizieren Downloads unabhängig mit pypdf und messen die erste Darstellung in frischen Chromium-Kontexten. Das Startbudget beträgt 250 kB gzip.
 
-## Aufbau und Grenzen
+## Grenzen
 
-- Auf der Startseite lädt der Browser HTML, CSS und JavaScript. Erst die Dateiauswahl startet render.worker.ts mit dem lokal gebündelten PDFium aus @embedpdf/pdfium. Diese Distribution liefert eine typisierte JavaScript-Schnittstelle für den direkten Betrieb im Worker. Die vorhandene Desktop-Oberfläche und ihre Bindings entfallen.
-- Der Worker liest zunächst alle Seitenmaße. Die Oberfläche hält Platzhalter für alle Seiten und rendert nur den sichtbaren Bereich mit 250 Pixeln Vorlauf. Pro Seite gelten maximal vier Millionen Rasterpixel und 4096 Pixel Kantenlänge. Bei sehr hoher Vergrößerung sinkt die Schärfe. Kachelrendering und ein Vergleich mit dem bisherigen Editor stehen noch aus.
-- Die erste neue Notiz startet edit.worker.ts mit dem gepinnten pdftool-core über wasm-bindgen. Der zweite Worker hält eine eigene Dokumentkopie. Neue Notizen liegen als DOM-Elemente über dem Original. PDFium rechnet Klicks in PDF-Koordinaten um. Rust verwaltet den Verlauf und schreibt inkrementelle Revisionen.
-- Nur eine Datei ist gleichzeitig aktiv. Bestehende Textnotizen lassen sich lesen. Verschieben, Löschen, andere Annotationsarten, Formulare, OCR, Schwärzen, Signaturen und weitere Werkzeuge bleiben im bisherigen Editor. Geschützte Dokumente sind für die Bearbeitung ausgeschlossen. Ein Download signalisiert nur den Start des Vorgangs. Vor dem Schließen prüfen, ob die Datei gespeichert wurde.
-- Vor der Umstellung fehlen unter anderem Tests für komplexe und große gescannte Dokumente, Speicherverbrauch, Firefox und Safari sowie der vollständige Funktionsvergleich.
+Die Oberfläche hält Platzhalter für alle Seiten und rendert den sichtbaren Bereich mit 250 Pixeln Vorlauf. Die Auflösung ist pro Seite auf ungefähr vier Millionen Pixel und 4096 Pixel Kantenlänge begrenzt. Bei hohem Zoom sinkt die Schärfe. Worker halten eigene Dokumentkopien. Die Übertragung in den klassischen Editor kann den Speicherverbrauch weiter erhöhen. Die Spezialwerkzeuge dort verwenden weiterhin den bisherigen egui-Build. Firefox, Safari, sehr große Scans und die vollständige Funktionsgleichheit sind noch separat zu prüfen.
