@@ -13,6 +13,12 @@ self.onmessage = async ({ data: m }) => {
         { id: m.id, value },
         { transfer: [value.buffer] },
       );
+    } else if (m.op === "ink") {
+      const points = m.points.flatMap(({ x, y }: { x: number; y: number }) => [
+        x,
+        y,
+      ]);
+      editor.ink(m.index, new Float32Array(points), m.highlight);
     } else if (m.op === "add") editor.add(m.index, m.x, m.y, m.text);
     else if (m.op === "undo" ? !editor.undo() : !editor.redo())
       throw Error("Verlauf ist nicht verfügbar.");

@@ -110,6 +110,97 @@ function render(page: number, w: number, h: number) {
   }
 }
 
+// Each word is projected into the same normalized device space as the raster.
+// Search-only requests skip geometry and return counts so a large document
+// never needs a second, full copy of its text in the UI.
+function readText(page: number, query?: string) {
+  const handle = api.FPDFText_LoadPage(page);
+  if (!handle) throw Error("Text konnte nicht gelesen werden.");
+  try {
+    const count = api.FPDFText_CountChars(handle);
+    const rotation = api.FPDFPage_GetRotation(page);
+    const words: {
+      start: number;
+      end: number;
+      u: number;
+      v: number;
+      r: number;
+      b: number;
+    }[] = [];
+    let text = "",
+      start = 0,
+      left = Infinity,
+      right = -Infinity,
+      top = -Infinity,
+      bottom = Infinity;
+    function project(x: number, y: number) {
+      if (
+        !api.FPDF_PageToDevice(
+          page,
+          0,
+          0,
+          100000,
+          100000,
+          0,
+          x,
+          y,
+          scratch,
+          scratch + 4,
+        )
+      )
+        throw Error("Ungültige Textposition.");
+      const [u, v] = new Int32Array(api.pdfium.HEAPU8.buffer, scratch, 2);
+      return [u / 100000, v / 100000];
+    }
+    function finish() {
+      if (left < right && bottom < top) {
+        const [u, v] = project(left, top),
+          [r, b] = project(right, bottom);
+        words.push({ start, end: text.length, u, v, r, b });
+      }
+      start = text.length;
+      left = bottom = Infinity;
+      right = top = -Infinity;
+    }
+    for (let i = 0; i < count; i++) {
+      const code = api.FPDFText_GetUnicode(handle, i);
+      if (!code || code > 0x10ffff || code === 13) continue;
+      const ch = String.fromCodePoint(code);
+      text += ch;
+      if (query) continue;
+      if (ch === "\n") {
+        finish();
+        continue;
+      }
+      if (api.FPDFText_GetLooseCharBox(handle, i, scratch)) {
+        const [l, t, r, b] = new Float32Array(
+          api.pdfium.HEAPU8.buffer,
+          scratch,
+          4,
+        );
+        left = Math.min(l, left);
+        right = Math.max(r, right);
+        top = Math.max(t, top);
+        bottom = Math.min(b, bottom);
+      }
+      if (/\s/u.test(ch)) finish();
+    }
+    if (query) {
+      const literal = new RegExp(
+        query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "giu",
+      );
+      let hits = 0;
+      while (literal.test(text)) hits++;
+      return hits;
+    }
+    finish();
+    return { text, words, rotation };
+  } finally {
+    api.FPDFText_ClosePage(handle);
+  }
+}
+
 self.onmessage = async ({ data: m }) => {
   try {
     if (m.file)
@@ -117,7 +208,24 @@ self.onmessage = async ({ data: m }) => {
     const page = api.FPDF_LoadPage(doc, m.index);
     if (!page) throw Error("Seite konnte nicht geladen werden.");
     try {
-      if (m.point) {
+      if (m.image) {
+        const { w, h, image } = m;
+        if (w * h > 24_000_000 || w > 16384 || h > 16384)
+          throw Error("Bild zu groß. Bitte eine niedrigere Auflösung wählen.");
+        const canvas = new OffscreenCanvas(w, h);
+        const context = canvas.getContext("2d");
+        if (!context) throw Error("Bildexport nicht verfügbar.");
+        const { pixels } = render(page, w, h);
+        context.putImageData(new ImageData(pixels, w, h), 0, 0);
+        const value = await canvas.convertToBlob({
+          type: image,
+          quality: 0.93,
+        });
+        if (value.type !== image) throw Error("Bildformat nicht unterstützt.");
+        self.postMessage({ id: m.id, value });
+      } else if (m.text) {
+        self.postMessage({ id: m.id, value: readText(page, m.query) });
+      } else if (m.point) {
         // PDFium handles crop boxes and inherited page rotations.
         if (
           !api.FPDF_DeviceToPage(

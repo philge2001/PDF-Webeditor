@@ -1,6 +1,6 @@
 # PDF Webeditor
 
-> **Web-Prototyp** – [Anleitung und Tests](next/README.md) für die separate Oberfläche mit PDFium und Rust in Web Workern.
+> **Neuer Webeditor** – [Anleitung und Tests](next/README.md) für die separate Oberfläche mit PDFium und Rust in Web Workern.
 
 [PDF Tool](https://github.com/philge2001/PDF-Tool) als Webapp. Alles läuft **im Browser**
 (Rust → WebAssembly): PDFs verlassen den Rechner nicht, es gibt keinen Server.

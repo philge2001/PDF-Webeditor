@@ -66,3 +66,18 @@ impl Editor {
         Ok(js_sys::Uint8Array::from(self.document.bytes().as_slice()))
     }
 }
+
+#[cfg(not(feature = "export"))]
+mod ink;
+
+#[cfg(not(feature = "export"))]
+mod pages;
+
+#[cfg(not(feature = "export"))]
+mod ocr;
+
+#[cfg(feature = "export")]
+mod export;
+
+#[cfg(not(feature = "export"))]
+mod forms;

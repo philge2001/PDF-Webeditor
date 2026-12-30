@@ -30,6 +30,7 @@
       PDF Webeditor
     </h1>
     <span class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Zm-4 9 3 3 5-5"/></svg>Lokal im Browser</span>
+    <button id="tools" title="Text und Bilder bearbeiten, schwärzen, signieren und mehr · Kopie in neuem Tab öffnen">Alle Werkzeuge ↗</button>
     <button id="open"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#folder"/></svg>PDF öffnen</button>
     <input id="file" type="file" accept=".pdf,application/pdf" aria-label="PDF auswählen">
   </header>
@@ -37,8 +38,8 @@
   <main>
     <section id="landing" aria-labelledby="headline">
       <div class="welcome">
-        <h2 id="headline">PDF kommentieren</h2>
-        <p>Notizen direkt im Dokument platzieren und als PDF speichern.</p>
+        <h2 id="headline">PDF bearbeiten</h2>
+        <p>Text suchen, markieren, zeichnen und Seiten organisieren.</p>
         <label id="drop" for="file">
           <svg class="art" viewBox="0 0 270 186" aria-hidden="true">
             <defs>
@@ -97,7 +98,12 @@
           <button id="undo" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-2"/></svg></button>
           <button id="redo" title="Wiederholen" aria-label="Wiederholen" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12h2"/></svg></button>
         </div>
-        <button id="note" aria-pressed="false" aria-label="Notiz" title="Notiz platzieren"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#memo"/></svg><span>Notiz</span></button>
+        <div class="group"><button id="search" title="Suchen" aria-label="Suchen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><button id="pages" title="Seiten organisieren" aria-label="Seiten organisieren"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="13" height="15" rx="2"/><path d="M4 7v14h12M10 8h7m-7 4h5"/></svg></button><button id="highlight" title="Markieren" aria-label="Markieren"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 10-12 6 5-10 12zM3 21h15"/></svg></button><button id="pen" title="Zeichnen" aria-label="Zeichnen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 12-11 4 4L9 18l-6 2zM14 6l4 4"/></svg></button></div><div class="group utilities">
+<button id="forms">Formular</button>
+<button id="ocr" title="Texterkennung">OCR</button>
+<button id="images">Bilder &amp; Druck</button>
+<button id="export">Export</button>
+</div><button id="note" aria-pressed="false" aria-label="Notiz" title="Notiz platzieren"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#memo"/></svg><span>Notiz</span></button>
         <button class="primary" id="download" aria-label="Herunterladen" title="PDF herunterladen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg><span>Herunterladen</span></button>
       </div>
       <div id="viewer" tabindex="0" role="region" aria-label="Dokumentseiten"></div>

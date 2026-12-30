@@ -1,3 +1,11 @@
+import { setupForms } from "./forms";
+import { setupExport } from "./export";
+import { setupImages } from "./images";
+import { setupOcr } from "./ocr";
+import { setupInk, drawStroke, type Stroke } from "./ink";
+import { setupPages } from "./pages";
+import { setupSearch } from "./search";
+import { openTools } from "./tools";
 import "./markers.css";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -10,7 +18,7 @@ const dialog = el<HTMLDialogElement>("dialog"),
 type Size = { w: number; h: number };
 type Position = { u: number; v: number };
 type Note = Position & { text: string };
-type Change = Note & { index: number };
+type Change = (Note & { index: number }) | Stroke;
 type Rendered = { pixels: Uint8ClampedArray<ArrayBuffer>; notes: Note[] };
 
 class Channel {
@@ -56,14 +64,28 @@ let cursor = 0,
   busy = false,
   placing = false,
   timer = 0;
+let reorganized = false;
 const dirty = () =>
-  cursor !== saved.length || saved.some((n, i) => n !== changes[i]);
+  reorganized ||
+  cursor !== saved.length ||
+  saved.some((n, i) => n !== changes[i]);
 function status(message = "", duration = 3500) {
   clearTimeout(timer);
   el("status").textContent = message;
   if (duration) timer = window.setTimeout(() => status("", 0), duration);
 }
 function controls() {
+  for (const id of [
+    "pages",
+    "tools",
+    "pen",
+    "highlight",
+    "images",
+    "export",
+    "forms",
+    "ocr",
+  ])
+    button(id).disabled = busy;
   button("open").disabled =
     button("note").disabled =
     button("download").disabled =
@@ -98,15 +120,16 @@ function placingMode(value: boolean) {
     value ? "Auf die Seite klicken oder mit Enter mittig platzieren." : "",
   );
 }
-function openFile(source?: File) {
+async function openFile(source?: File, replace = false) {
   if (
     !source ||
-    dialog.open ||
+    (!replace && document.querySelector("dialog[open]")) ||
     busy ||
-    (dirty() && !confirm("Ungespeicherte Änderungen verwerfen?"))
+    (!replace && dirty() && !confirm("Ungespeicherte Änderungen verwerfen?"))
   )
     return;
-  run(async () => {
+  await run(async () => {
+    deactivate();
     placingMode(false);
     status("PDF wird geöffnet …", 0);
     const candidate = new Channel(
@@ -120,6 +143,8 @@ function openFile(source?: File) {
       candidate.close();
       throw e;
     }
+    resetSearch();
+    reorganized = replace;
     render?.close();
     edit?.close();
     edit = undefined;
@@ -131,11 +156,15 @@ function openFile(source?: File) {
     el("landing").hidden = true;
     el("editor").hidden = false;
     page.max = el("total").textContent = String(sizes.length);
-    zoom = Math.max(
-      25,
-      Math.min(100, Math.floor(((viewer.clientWidth - 48) * 75) / sizes[0].w)),
-    );
-    layout(0);
+    if (!replace)
+      zoom = Math.max(
+        25,
+        Math.min(
+          100,
+          Math.floor(((viewer.clientWidth - 48) * 75) / sizes[0].w),
+        ),
+      );
+    layout(replace ? current : 0);
     status();
   });
 }
@@ -178,8 +207,11 @@ function marker(n: Note, existing = false) {
   return b;
 }
 function overlays() {
-  viewer.querySelectorAll(".marker:not(.imported)").forEach((m) => m.remove());
-  for (const n of changes.slice(0, cursor)) pages[n.index].append(marker(n));
+  viewer
+    .querySelectorAll(".marker:not(.imported),.stroke")
+    .forEach((m) => m.remove());
+  for (const n of changes.slice(0, cursor))
+    pages[n.index].append("points" in n ? drawStroke(n) : marker(n));
 }
 
 // At most one raster request in flight. Drop stale results after zoom or scroll.
@@ -244,6 +276,7 @@ const observer = new IntersectionObserver(
   { root: viewer, rootMargin: "250px 0px" },
 );
 function layout(index: number) {
+  viewer.style.setProperty("--ink-width", (2 * zoom) / 75 + "px");
   observer.disconnect();
   visible.clear();
   pages = sizes.map(({ w, h }, i) => {
@@ -326,20 +359,7 @@ function add(index: number, pos: Position) {
         ...pos,
         point: true,
       });
-      if (!edit) {
-        const engine = new Channel(
-          new Worker(new URL("./edit.worker.ts", import.meta.url), {
-            type: "module",
-          }),
-        );
-        try {
-          await engine.call({ file });
-          edit = engine;
-        } catch (e) {
-          engine.close();
-          throw e;
-        }
-      }
+      const edit = await editing();
       await edit.call({ op: "add", index, ...point, text });
       changes.splice(cursor++, Infinity, { index, ...pos, text });
       overlays();
@@ -357,21 +377,22 @@ for (const op of ["undo", "redo"])
     });
 button("download").onclick = () =>
   run(async () => {
-    const blob = edit
-      ? new Blob([await edit.call<Uint8Array<ArrayBuffer>>({ op: "save" })], {
-          type: "application/pdf",
-        })
-      : file;
+    const blob = await snapshot();
     const link = document.createElement("a");
     link.download = file.name;
     link.href = URL.createObjectURL(blob);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    reorganized = false;
     saved = changes.slice(0, cursor);
     status("Download gestartet.");
   });
 window.onkeydown = (e) => {
-  if (dialog.open) return;
+  if (
+    document.querySelector("dialog[open]") ||
+    (e.target instanceof HTMLInputElement && e.target.type === "search")
+  )
+    return;
   if (
     placing &&
     e.key === "Enter" &&
@@ -381,7 +402,10 @@ window.onkeydown = (e) => {
     add(current, { u: 0.5, v: 0.5 });
     return;
   }
-  if (e.key === "Escape") placingMode(false);
+  if (e.key === "Escape") {
+    deactivate();
+    placingMode(false);
+  }
   if (!(e.ctrlKey || e.metaKey)) return;
   const key = e.key.toLowerCase();
   if (key === "o") {
@@ -404,3 +428,79 @@ window.onkeydown = (e) => {
     button(id).click();
   }
 };
+
+async function editing() {
+  if (!edit) {
+    const engine = new Channel(
+      new Worker(new URL("./edit.worker.ts", import.meta.url), {
+        type: "module",
+      }),
+    );
+    try {
+      await engine.call({ file });
+      edit = engine;
+    } catch (e) {
+      engine.close();
+      throw e;
+    }
+  }
+
+  return edit;
+}
+async function snapshot() {
+  if (!edit) return file;
+  const bytes = await edit.call<Uint8Array<ArrayBuffer>>({ op: "save" });
+  return new File([bytes], file.name, { type: "application/pdf" });
+}
+const resetSearch = setupSearch(
+  button("search"),
+  viewer,
+  <T>(msg: object) => render.call<T>(msg),
+  go,
+);
+async function replace(updated: File) {
+  await openFile(updated, true);
+  if (file !== updated) throw Error("Änderung konnte nicht geöffnet werden.");
+}
+setupPages(button("pages"), snapshot, replace);
+setupImages(button("images"), snapshot);
+setupOcr(button("ocr"), snapshot, replace);
+const deactivate = setupInk(
+  button("pen"),
+  button("highlight"),
+  viewer,
+  (stroke) =>
+    run(async () => {
+      const { index, highlight } = stroke;
+      // One affine transform per gesture, including page rotation and crop.
+      const [a, b, c] = await Promise.all(
+        [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ].map(([u, v]) =>
+          render.call<{ x: number; y: number }>({ index, u, v, point: true }),
+        ),
+      );
+      const points = stroke.points.map(({ u, v }) => ({
+        x: a.x + u * (b.x - a.x) + v * (c.x - a.x),
+        y: a.y + u * (b.y - a.y) + v * (c.y - a.y),
+      }));
+      await (await editing()).call({ op: "ink", index, points, highlight });
+      changes.splice(cursor++, Infinity, stroke);
+      overlays();
+    }),
+);
+button("note").addEventListener("click", deactivate, true);
+for (const id of ["pen", "highlight", "pages", "search"])
+  button(id).addEventListener(
+    "click",
+    () => {
+      if (id === "pages" || id === "search") deactivate();
+      placingMode(false);
+    },
+    true,
+  );
+button("tools").onclick = () => openTools(file ? snapshot : undefined, status);
+setupForms(button("forms"), snapshot, replace);
+setupExport(button("export"), snapshot);
