@@ -1,0 +1,16 @@
+.page .marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 1px solid #c69315;
+  border-radius: 6px 6px 6px 0;
+  background: #ffe172;
+  color: #513100;
+  box-shadow: 0 2px 6px #0002;
+  min-width: 26px;
+  min-height: 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  cursor: pointer;
+  font: 18px system-ui;
+}

@@ -1,0 +1,17 @@
+[package]
+name = "engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+js-sys = "0.3"
+pdftool-core = { git = "https://github.com/philge2001/PDF-Tool", rev = "f2a6cfcfe45570b11dc7db85436916048785d023" }
+wasm-bindgen = "=0.2.129"
+
+[profile.release]
+opt-level = "s"
