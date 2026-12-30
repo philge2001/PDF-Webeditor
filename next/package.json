@@ -1,0 +1,27 @@
+{
+  "name": "pdf-webeditor-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node tests/e2e.mjs",
+    "engine": "bash engine/build.sh",
+    "budget": "node tests/budget.mjs",
+    "release": "npm run engine && npm run build && npm run budget",
+    "loading": "node tests/loading.mjs",
+    "check": "npm run release && node tests/check.mjs"
+  },
+  "devDependencies": {
+    "@types/emscripten": "^1.41.6",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@embedpdf/pdfium": "^2.15.1"
+  }
+}
