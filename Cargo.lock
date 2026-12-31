@@ -3089,7 +3089,7 @@ dependencies = [
 [[package]]
 name = "pdftool-app"
 version = "0.1.2"
-source = "git+https://github.com/philge2001/PDF-Tool?rev=b94e8066cd7f70bdf8df2f79815b566d0b1e9036#b94e8066cd7f70bdf8df2f79815b566d0b1e9036"
+source = "git+https://github.com/philge2001/PDF-Tool?rev=f3e46d36224b7f580d8e177c16af444620718eca#f3e46d36224b7f580d8e177c16af444620718eca"
 dependencies = [
  "anyhow",
  "der",
@@ -3112,7 +3112,7 @@ dependencies = [
 [[package]]
 name = "pdftool-core"
 version = "0.1.2"
-source = "git+https://github.com/philge2001/PDF-Tool?rev=b94e8066cd7f70bdf8df2f79815b566d0b1e9036#b94e8066cd7f70bdf8df2f79815b566d0b1e9036"
+source = "git+https://github.com/philge2001/PDF-Tool?rev=f3e46d36224b7f580d8e177c16af444620718eca#f3e46d36224b7f580d8e177c16af444620718eca"
 dependencies = [
  "getrandom 0.4.3",
  "jpeg-encoder",
@@ -3131,7 +3131,7 @@ dependencies = [
 [[package]]
 name = "pdftool-render"
 version = "0.1.2"
-source = "git+https://github.com/philge2001/PDF-Tool?rev=b94e8066cd7f70bdf8df2f79815b566d0b1e9036#b94e8066cd7f70bdf8df2f79815b566d0b1e9036"
+source = "git+https://github.com/philge2001/PDF-Tool?rev=f3e46d36224b7f580d8e177c16af444620718eca#f3e46d36224b7f580d8e177c16af444620718eca"
 dependencies = [
  "pdfium-render",
  "pdftool-core",
@@ -3143,7 +3143,7 @@ dependencies = [
 [[package]]
 name = "pdftool-sign"
 version = "0.1.2"
-source = "git+https://github.com/philge2001/PDF-Tool?rev=b94e8066cd7f70bdf8df2f79815b566d0b1e9036#b94e8066cd7f70bdf8df2f79815b566d0b1e9036"
+source = "git+https://github.com/philge2001/PDF-Tool?rev=f3e46d36224b7f580d8e177c16af444620718eca#f3e46d36224b7f580d8e177c16af444620718eca"
 dependencies = [
  "cms",
  "der",
